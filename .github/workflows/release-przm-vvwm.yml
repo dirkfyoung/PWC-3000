@@ -1,0 +1,62 @@
+name: Release PRZM-VVWM
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Existing version tag to build and publish
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    env:
+      RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.release_tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.release_tag || github.ref }}
+
+      - name: Validate release tag
+        run: |
+          if [[ "$RELEASE_TAG" != v* ]]; then
+            echo "Release tag must begin with 'v': $RELEASE_TAG" >&2
+            exit 2
+          fi
+
+      - name: Install Intel oneAPI Fortran
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes gpg-agent wget
+          wget -qO- https://apt.repos.intel.com/intel-gpg-keys/GPG-PUB-KEY-INTEL-SW-PRODUCTS.PUB \
+            | gpg --dearmor \
+            | sudo tee /usr/share/keyrings/oneapi-archive-keyring.gpg >/dev/null
+          echo "deb [signed-by=/usr/share/keyrings/oneapi-archive-keyring.gpg] https://apt.repos.intel.com/oneapi all main" \
+            | sudo tee /etc/apt/sources.list.d/oneAPI.list >/dev/null
+          sudo apt-get update
+          sudo apt-get install --yes intel-oneapi-compiler-fortran
+
+      - name: Build PRZM-VVWM with ifx
+        run: |
+          source /opt/intel/oneapi/setvars.sh --force
+          ./PRZM-VVWM/build_ifx.sh
+
+      - name: Run Linux fixture smoke test
+        run: python3 testing/run_linux_tests.py --linux-executable PRZM-VVWM/build/PRZM-VVWM
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" PRZM-VVWM/build/PRZM-VVWM --clobber
+          else
+            gh release create "$RELEASE_TAG" PRZM-VVWM/build/PRZM-VVWM --generate-notes
+          fi

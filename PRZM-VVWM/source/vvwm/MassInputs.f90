@@ -73,7 +73,6 @@ contains
     
 !%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
     subroutine spraydrift
-       use nonInputVariables, only: 
        use waterbody_parameters, ONLY:area_waterbody
        
        use constants_and_variables, ONLY: num_records, total_applications, drift_kg_per_m2 , application_date, startday, &

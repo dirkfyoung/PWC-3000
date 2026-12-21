@@ -19,7 +19,6 @@ Module TPEZ_WPEZ
        use MassInputs
        use ProcessMetfiles
      !  use outputprocessing
-       use nonInputVariables, only: 
        use allocations
        use coreCalculations
     
@@ -614,7 +613,7 @@ Module TPEZ_WPEZ
        
        real :: dummy_holder(ncom2)
        
-       degradateProduced1 = 0.
+       if (nchem > chem_index) degradateProduced1 = 0.
        m1=0.
        mn1=0.
        
