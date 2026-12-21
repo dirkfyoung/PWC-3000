@@ -120,3 +120,5 @@ The optional `--fp-model consistent` build was also tested against the default `
 ## Create a release
 
 Push a version tag beginning with `v` (for example, `v1.0.0`) to trigger the release workflow. The workflow builds the executable and uploads it to the GitHub Release for that tag.
+
+If that tag already has a GitHub Release, rerunning the workflow replaces its `PRZM-VVWM` executable asset instead of trying to create a duplicate release.
