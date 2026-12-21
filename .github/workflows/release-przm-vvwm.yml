@@ -10,17 +10,29 @@ permissions:
 
 jobs:
   release:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install gfortran
+      - name: Install Intel oneAPI Fortran
         run: |
           sudo apt-get update
-          sudo apt-get install --yes gfortran
+          sudo apt-get install --yes gpg-agent wget
+          wget -qO- https://apt.repos.intel.com/intel-gpg-keys/GPG-PUB-KEY-INTEL-SW-PRODUCTS.PUB \
+            | gpg --dearmor \
+            | sudo tee /usr/share/keyrings/oneapi-archive-keyring.gpg >/dev/null
+          echo "deb [signed-by=/usr/share/keyrings/oneapi-archive-keyring.gpg] https://apt.repos.intel.com/oneapi all main" \
+            | sudo tee /etc/apt/sources.list.d/oneAPI.list >/dev/null
+          sudo apt-get update
+          sudo apt-get install --yes intel-oneapi-compiler-fortran
 
-      - name: Build PRZM-VVWM
-        run: ./PRZM-VVWM/build_gfortran.sh
+      - name: Build PRZM-VVWM with ifx
+        run: |
+          source /opt/intel/oneapi/setvars.sh --force
+          ./PRZM-VVWM/build_ifx.sh
+
+      - name: Run Linux fixture smoke test
+        run: python3 testing/run_linux_tests.py --linux-executable PRZM-VVWM/build/PRZM-VVWM
 
       - name: Create GitHub Release
         env:
