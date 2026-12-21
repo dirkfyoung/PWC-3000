@@ -88,11 +88,39 @@ python3 testing/run_linux_tests.py \
 
 ## Current Linux/Windows numerical differences
 
-The remaining differences are small:
+The differences are concentrated in Pond/WPEZ outputs:
 
-- The checked-in summary comparison reports eight out-of-tolerance Hay metrics; TPEZ summary values match.
+- The checked-in summary comparison's mean absolute percentage difference is 0.0038% for Pond and 0.0413% for WPEZ; TPEZ summary values match.
 - In the daily executable comparison, the logged field series—including chemical runoff and erosion fluxes—match at their printed precision. TPEZ daily output also matches at printed precision.
 - Pond and WPEZ daily outputs differ. The first reported Hay differences are on 1961-11-21 (for example, pond water concentration is `9.856e-6` in Windows and `9.8687e-6` in Linux). Corn differences begin on 1962-01-17; smaller WPEZ depth differences also appear for Cotton.
+
+### Numerical comparison results
+
+Results below are from the Intel ifx 2026.3 `precise` Linux executable compared with the checked-in Windows references and `CommonOutput/PRZM-VVWM.exe`.
+
+Mean absolute percentage difference is the average of `abs((Linux - Windows) / Windows * 100)` over all compared numeric values; equal zero values contribute 0%. Individual examples below show the signed percentage difference. Daily pairs containing non-finite values are excluded from the average; Hay WPEZ includes 291 pairs where only one executable produced `NaN`. Percentages are approximate because the source outputs are rounded.
+
+`--compare-windows-reference` compares the six checked-in summary and median files using relative tolerance `1e-3` and absolute tolerance `1e-10`:
+
+| Reference files | Windows reference → Linux value (signed % difference) | Mean absolute % difference |
+|---|---|---:|
+| `test_summary.txt`, `test_medians_Pond.txt` | Hay Pond `B 1-day`: `936.54 → 937.86` (+0.1409%); median `936.5 → 937.9` (+0.1495%) | 0.0038% |
+| `test_summary_WPEZ.txt`, `test_medians_wpez.txt` | Hay WPEZ `1-d avg`: `739.75 → 741.57` (+0.2460%); `4-d avg`: `570.67 → 578.95` (+1.4509%); `B 1-day`: `556.51 → 557.29` (+0.1402%). Corresponding medians: `739.8 → 741.6` (+0.2433%), `570.7 → 579.0` (+1.4544%), `556.5 → 557.3` (+0.1438%) | 0.0413% |
+| `test_summary_tpez.txt`, `test_medians_tpez.txt` | Values match | 0.0000% |
+
+`--compare-daily-with-windows` compares daily values using relative tolerance `1e-4` and absolute tolerance `0`:
+
+| Scenario/output | Mean absolute % difference | Example (Windows → Linux; signed % difference) |
+|---|---:|---|
+| Corn Pond | 0.0018% | 1962-01-17 water concentration: `1.1068e-4 → 1.1079e-4` (+0.0994%) |
+| Corn WPEZ | 0.0046% | 1962-01-17 water concentration: `4.0509e-5 → 3.9891e-5` (-1.5256%) |
+| Hay Pond | 0.0177% | 1961-11-21 water concentration: `9.856e-6 → 9.8687e-6` (+0.1289%) |
+| Hay WPEZ | 0.2373% | 1961-11-21 water concentration: `1.0127e-5 → 1.0039e-5` (-0.8690%) |
+| Cotton Pond | 0.00000048% | No mismatch at the `1e-4` relative tolerance |
+| Cotton WPEZ | 0.00000075% | No mismatch at the `1e-4` relative tolerance |
+| Field time series and TPEZ | 0.0000% | Values match at printed precision |
+
+The daily files have limited printed precision, so these averages do not rule out smaller internal differences.
 
 ### Fortran source differences from `origin/master`
 
