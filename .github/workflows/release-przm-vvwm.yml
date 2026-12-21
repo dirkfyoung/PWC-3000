@@ -4,6 +4,12 @@ on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Existing version tag to build and publish
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -11,8 +17,19 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-24.04
+    env:
+      RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.release_tag || github.ref_name }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.release_tag || github.ref }}
+
+      - name: Validate release tag
+        run: |
+          if [[ "$RELEASE_TAG" != v* ]]; then
+            echo "Release tag must begin with 'v': $RELEASE_TAG" >&2
+            exit 2
+          fi
 
       - name: Install Intel oneAPI Fortran
         run: |
@@ -38,8 +55,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" PRZM-VVWM/build/PRZM-VVWM --clobber
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" PRZM-VVWM/build/PRZM-VVWM --clobber
           else
-            gh release create "$GITHUB_REF_NAME" PRZM-VVWM/build/PRZM-VVWM --generate-notes
+            gh release create "$RELEASE_TAG" PRZM-VVWM/build/PRZM-VVWM --generate-notes
           fi

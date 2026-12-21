@@ -39,7 +39,7 @@ Both build scripts refuse stale `.mod` files under `PRZM-VVWM/source/`; generate
 
 ## Run the Linux regression tests
 
-The runner builds with `ifx`, so initialize oneAPI in every new terminal before running the build or tests. If the runner reports `ifx was not found on PATH`, this initialization has not been done in the current shell:
+The runner reuses `PRZM-VVWM/build/PRZM-VVWM` if it already exists; it builds with `ifx` only when that executable is missing. If a build is needed, initialize oneAPI in each new terminal first. If the runner reports `ifx was not found on PATH`, source the environment in the current shell:
 
 ```sh
 source /opt/intel/oneapi/setvars.sh
@@ -52,7 +52,11 @@ From the repository root, run the fixture smoke test:
 python3 testing/run_linux_tests.py
 ```
 
-The script builds PRZM-VVWM with ifx, copies `testing/PRZMVVWM.txt` and the `testing/Scenarios/` fixtures into a temporary directory, adjusts the Windows-style fixture paths for Linux, and runs the executable there. It removes the temporary directory when finished, leaving the checked-in fixtures unchanged.
+The script copies `testing/PRZMVVWM.txt` and the `testing/Scenarios/` fixtures into a temporary directory, adjusts the Windows-style fixture paths for Linux, and runs the executable there. It removes the temporary directory when finished, leaving the checked-in fixtures unchanged. Since an existing executable is reused without checking source timestamps, remove it to force a rebuild after changing source:
+
+```sh
+rm PRZM-VVWM/build/PRZM-VVWM
+```
 
 The test checks that the executable exits successfully and produces all six expected summary files with the expected run IDs and numeric-column structure. It does not compare numerical values. A missing output, unexpected output structure, or unsuccessful executable run makes the script exit with an error.
 
@@ -122,3 +126,5 @@ The optional `--fp-model consistent` build was also tested against the default `
 Push a version tag beginning with `v` (for example, `v1.0.0`) to trigger the release workflow. The workflow builds the executable and uploads it to the GitHub Release for that tag.
 
 If that tag already has a GitHub Release, rerunning the workflow replaces its `PRZM-VVWM` executable asset instead of trying to create a duplicate release.
+
+To rebuild an existing tag without moving it, use **Actions → Release PRZM-VVWM → Run workflow**, select the default branch, and enter the tag (for example, `v0.9.2`). The manual run checks out that tag's source and updates its existing release asset.

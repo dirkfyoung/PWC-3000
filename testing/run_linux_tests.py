@@ -393,7 +393,10 @@ def main() -> int:
             return 2
 
     if args.linux_executable is None:
-        subprocess.run([str(BUILD_SCRIPT)], cwd=ROOT, check=True)
+        if EXECUTABLE.is_file():
+            print(f"Using existing Linux executable: {EXECUTABLE}")
+        else:
+            subprocess.run([str(BUILD_SCRIPT)], cwd=ROOT, check=True)
 
     with tempfile.TemporaryDirectory(prefix="przm-vvwm-test-") as temporary_directory:
         temporary_root = Path(temporary_directory)
