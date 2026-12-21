@@ -228,7 +228,7 @@ use utilities
         end do
         
         read(inputfile_unit_number,*) is_app_window(i), app_window_span(i), app_window_step(i)                      !Scheme Line 5
-        if (not(is_app_window(i) )) then 
+        if (.not. is_app_window(i)) then
             app_window_span(i) =0  !the stepping starts with zero, so the span iz zero for only one iteration
             app_window_step(i)= 1          
         end if

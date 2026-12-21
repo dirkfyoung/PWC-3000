@@ -23,7 +23,6 @@ module VVWM_solution_setup
     use MassInputs
     use ProcessMetfiles
     use outputprocessing
-    use nonInputVariables, only: 
     use allocations
     use coreCalculations
     
