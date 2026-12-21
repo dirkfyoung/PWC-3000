@@ -3,6 +3,35 @@ set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
+stale_module=$(find source -type f -name '*.mod' -print -quit)
+if [[ -n "$stale_module" ]]; then
+    echo "ERROR: Remove stale Fortran module file '$stale_module' before building." >&2
+    exit 1
+fi
+
+if (( $# > 1 )); then
+    echo "Usage: $0 [--dynamic]" >&2
+    exit 2
+fi
+
+link_flags=(-static-libgfortran -static-libgcc)
+case "${1:-}" in
+    "")
+        ;;
+    --dynamic)
+        link_flags=()
+        ;;
+    -h|--help)
+        echo "Usage: $0 [--dynamic]"
+        echo "Build with static Fortran/GCC runtimes by default; use --dynamic to link them dynamically."
+        exit 0
+        ;;
+    *)
+        echo "Usage: $0 [--dynamic]" >&2
+        exit 2
+        ;;
+esac
+
 if ! command -v gfortran >/dev/null 2>&1; then
     echo "ERROR: gfortran was not found on PATH." >&2
     exit 1
@@ -10,7 +39,7 @@ fi
 
 mkdir -p build
 
-gfortran -fdefault-integer-8 -fdefault-real-8 -ffree-line-length-none \
+gfortran "${link_flags[@]}" -fdefault-integer-8 -fdefault-real-8 -ffree-line-length-none \
     -Jbuild -Ibuild -o build/PRZM-VVWM \
     source/ConstantsVariables2020.f90 \
     source/SprayDepositionCurves.f90 \

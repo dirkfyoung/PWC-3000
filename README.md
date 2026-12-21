@@ -18,7 +18,43 @@ Install gfortran, then run the build script from the repository root:
 ./PRZM-VVWM/build_gfortran.sh
 ```
 
-The executable is written to `PRZM-VVWM/build/PRZM-VVWM`.
+By default, the executable statically links the GNU Fortran and GCC runtime libraries. To link those libraries dynamically instead, pass `--dynamic`:
+
+```sh
+./PRZM-VVWM/build_gfortran.sh --dynamic
+```
+
+The executable is written to `PRZM-VVWM/build/PRZM-VVWM`. Static runtime linking does not include system libraries such as glibc; check runtime dependencies with `ldd`. The build refuses stale `.mod` files under `PRZM-VVWM/source/`; generated module files belong in the ignored `build/` directory.
+
+## Run the Linux regression tests
+
+The runner requires Python 3 and gfortran. From the repository root, run:
+
+```sh
+python3 testing/run_linux_tests.py
+```
+
+The script builds PRZM-VVWM, copies `testing/PRZMVVWM.txt` and the `testing/Scenarios/` fixtures into a temporary directory, adjusts the Windows-style fixture paths for Linux, and runs the executable there. It removes the temporary directory when finished, leaving the checked-in fixtures unchanged.
+
+By default, the build statically links the GNU Fortran and GCC runtimes. The test checks that the executable exits successfully and produces all six expected summary files with the expected run IDs and numeric-column structure. It does not compare the numerical values. A missing output, unexpected output structure, or unsuccessful executable run makes the script exit with an error.
+
+To test the dynamically linked build instead:
+
+```sh
+python3 testing/run_linux_tests.py --dynamic
+```
+
+The checked-in summary values are references from the Windows Intel Fortran build. To explicitly compare Linux values with the Windows references, use:
+
+```sh
+python3 testing/run_linux_tests.py --compare-windows-reference
+```
+
+This optional comparison uses a relative tolerance of `1e-3` and an absolute tolerance of `1e-10`; it exits with an error when the values differ beyond those tolerances. The options can be combined to compare the dynamically linked build:
+
+```sh
+python3 testing/run_linux_tests.py --dynamic --compare-windows-reference
+```
 
 ## Create a release
 
