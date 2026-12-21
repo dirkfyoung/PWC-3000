@@ -1,0 +1,28 @@
+name: Release PRZM-VVWM
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install gfortran
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes gfortran
+
+      - name: Build PRZM-VVWM
+        run: ./PRZM-VVWM/build_gfortran.sh
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" PRZM-VVWM/build/PRZM-VVWM --generate-notes
